@@ -3,38 +3,57 @@ package com.example.BAI_22.controller;
 import com.example.BAI_22.model.Book;
 import com.example.BAI_22.service.BookService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-
-@RestController
-@RequestMapping("/api/books")
+@Controller // Dùng @Controller để trả về giao diện HTML
+@RequestMapping("/books")
 public class BookController {
 
     @Autowired
     private BookService bookService;
+
+    // 1. Hiển thị danh sách sách
     @GetMapping
-    public List<Book> getAllBooks() {
-        return bookService.getAllBooks();
-    }
-    @GetMapping("/{id}")
-    public Book getBookById(@PathVariable int id) {
-        return bookService.getBookById(id);
-    }
-    @PostMapping
-    public String addBook(@RequestBody Book book) {
-        bookService.addBook(book);
-        return "Book added successfully!";
-    }
-    @PutMapping("/{id}")
-    public String updateBook(@PathVariable int id, @RequestBody Book updatedBook) {
-        bookService.updateBook(id, updatedBook);
-        return "Book updated successfully!";
+    public String listBooks(Model model) {
+        model.addAttribute("books", bookService.getAllBooks());
+        return "books"; // Trả về file books.html
     }
 
-    @DeleteMapping("/{id}")
+    // 2. Hiển thị Form thêm sách
+    @GetMapping("/add")
+    public String addBookForm(Model model) {
+        model.addAttribute("book", new Book());
+        return "add-book"; // Trả về file add-book.html
+    }
+
+    // 3. Xử lý thêm sách (POST)
+    @PostMapping("/add")
+    public String addBook(@ModelAttribute("book") Book book) {
+        bookService.addBook(book);
+        return "redirect:/books"; // Chuyển hướng về trang danh sách
+    }
+
+    // 4. Hiển thị Form sửa sách
+    @GetMapping("/edit/{id}")
+    public String editBookForm(@PathVariable int id, Model model) {
+        // Tìm sách theo ID, nếu có thì gửi qua View
+        bookService.getBookById(id).ifPresent(book -> model.addAttribute("book", book));
+        return "edit-book"; // Trả về file edit-book.html
+    }
+
+    // 5. Xử lý cập nhật sách (POST)
+    @PostMapping("/edit")
+    public String updateBook(@ModelAttribute("book") Book book) {
+        bookService.updateBook(book);
+        return "redirect:/books";
+    }
+
+    // 6. Xử lý xóa sách
+    @GetMapping("/delete/{id}")
     public String deleteBook(@PathVariable int id) {
         bookService.deleteBook(id);
-        return "Book deleted successfully!";
+        return "redirect:/books";
     }
 }
